@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Ministry Hub Final</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css?v=final1" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <h1>奉仕記録</h1>
+    <p>時間・人物・再訪問・レッスン・配布物・動画・地図・同期</p>
+  </div>
+  <div class="header-actions">
+    <button id="exportJsonBtn" class="ghost">バックアップ</button>
+    <button id="importJsonBtn" class="ghost">復元</button>
+    <input id="importJsonFile" type="file" accept="application/json,.json" hidden />
+  </div>
+</header>
+
+<main class="container">
+  <section class="summary-grid">
+    <div class="summary-card"><span>今月 通常奉仕</span><strong id="monthNormal">0:00</strong></div>
+    <div class="summary-card"><span>今月 付加奉仕</span><strong id="monthExtra">0:00</strong></div>
+    <div class="summary-card"><span>今月 合計</span><strong id="monthTotal">0:00</strong></div>
+    <div class="summary-card"><span>人物・再訪問先</span><strong id="peopleCount">0</strong></div>
+    <div class="summary-card accent"><span>奉仕年度 通常</span><strong id="yearNormal">0:00</strong></div>
+    <div class="summary-card accent"><span>奉仕年度 付加</span><strong id="yearExtra">0:00</strong></div>
+    <div class="summary-card accent"><span>奉仕年度 合計</span><strong id="yearTotal">0:00</strong></div>
+    <div class="summary-card accent"><span>レッスン中</span><strong id="lessonPeopleCount">0</strong></div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="record" class="active">記録</button>
+    <button data-tab="people">人物</button>
+    <button data-tab="history">履歴</button>
+    <button data-tab="library">ライブラリ</button>
+    <button data-tab="map">地図</button>
+    <button data-tab="stats">集計</button>
+    <button data-tab="baseline">奉仕年度</button>
+    <button data-tab="sync">同期</button>
+  </nav>
+
+  <section class="panel active" id="tab-record">
+    <div class="card">
+      <h2 id="recordHeading">今日の記録</h2>
+      <input id="editingRecordId" type="hidden" />
+      <div class="grid two">
+        <label>日付<input id="recordDate" type="date" /></label>
+        <label>奉仕区分
+          <select id="activityType">
+            <option>戸別</option>
+            <option>再訪問</option>
+            <option>聖書レッスン</option>
+            <option>カート</option>
+            <option>手紙</option>
+            <option>電話</option>
+            <option>Zoom</option>
+            <option>大会奉仕</option>
+            <option>王国会館メンテナンス</option>
+            <option>災害支援</option>
+            <option>その他</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="time-boxes">
+        <div class="time-box normal">
+          <h3>通常奉仕時間</h3>
+          <div class="time-row"><button data-time="normal" data-delta="-10">−10分</button><strong id="normalTime">0:00</strong><button data-time="normal" data-delta="10">＋10分</button></div>
+          <div class="shortcuts"><button data-time="normal" data-set="0">0</button><button data-time="normal" data-delta="30">＋30分</button><button data-time="normal" data-delta="60">＋1時間</button><button data-time="normal" data-delta="120">＋2時間</button></div>
+        </div>
+        <div class="time-box extra">
+          <h3>付加奉仕時間</h3>
+          <div class="time-row"><button data-time="extra" data-delta="-10">−10分</button><strong id="extraTime">0:00</strong><button data-time="extra" data-delta="10">＋10分</button></div>
+          <div class="shortcuts"><button data-time="extra" data-set="0">0</button><button data-time="extra" data-delta="30">＋30分</button><button data-time="extra" data-delta="60">＋1時間</button><button data-time="extra" data-delta="120">＋2時間</button></div>
+        </div>
+      </div>
+
+      <h3>相手・再訪問先</h3>
+      <label>既存の人物から選ぶ
+        <select id="personSelect"><option value="">新規または未選択</option></select>
+      </label>
+      <div class="grid two">
+        <label>名前・ニックネーム<input id="personName" placeholder="例 山田さん" /></label>
+        <label>住宅名・部屋番号<input id="building" placeholder="例 サンハイツ203" /></label>
+      </div>
+      <label>住所<input id="address" placeholder="例 浜松市中央区〇〇町123" /></label>
+      <div class="grid two">
+        <label>区域 #3桁<input id="territory" maxlength="3" inputmode="numeric" placeholder="例 125" /></label>
+        <label>ブロック
+          <select id="block"><option value="">なし</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option></select>
+        </label>
+      </div>
+      <div class="grid two">
+        <label>性別
+          <select id="gender"><option value="">未選択</option><option>男性</option><option>女性</option><option>不明</option></select>
+        </label>
+        <label>年代
+          <select id="ageGroup">
+            <option value="">未選択</option><option>10代前半</option><option>10代後半</option><option>20代前半</option><option>20代後半</option><option>30代前半</option><option>30代後半</option><option>40代前半</option><option>40代後半</option><option>50代前半</option><option>50代後半</option><option>60代前半</option><option>60代後半</option><option>70代</option><option>80代以上</option><option>不明</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid two">
+        <label>再訪問ステータス
+          <select id="rvStatus"><option>関心あり</option><option>次回予定あり</option><option>会えた</option><option>留守</option><option>レッスン中</option><option>保留</option><option>終了</option><option>未分類</option></select>
+        </label>
+        <label>次回予定日<input id="nextDate" type="date" /></label>
+      </div>
+      <fieldset class="chips">
+        <legend>関心テーマ</legend>
+        <label><input class="topic" type="checkbox" value="家族" />家族</label>
+        <label><input class="topic" type="checkbox" value="健康" />健康</label>
+        <label><input class="topic" type="checkbox" value="老後" />老後</label>
+        <label><input class="topic" type="checkbox" value="聖書" />聖書</label>
+        <label><input class="topic" type="checkbox" value="世界情勢" />世界情勢</label>
+        <label><input class="topic" type="checkbox" value="死者の復活" />死者の復活</label>
+        <label><input class="topic" type="checkbox" value="神の王国" />神の王国</label>
+      </fieldset>
+
+      <h3>レッスン</h3>
+      <div class="grid three">
+        <label>状態<select id="lessonStatus"><option>なし</option><option>提案中</option><option>レッスン中</option><option>休止</option><option>終了</option></select></label>
+        <label>教材<input id="lessonMaterial" placeholder="例 いつまでも幸せ" /></label>
+        <label>課・回<input id="lessonNo" placeholder="例 第3課" /></label>
+      </div>
+
+      <h3>配布物・パンフレット</h3>
+      <div id="selectedPublications" class="selected-list"></div>
+      <button id="openPublicationsBtn" class="ghost" type="button">＋ 配布物を選ぶ</button>
+
+      <h3>動画・ホワイトボード</h3>
+      <div id="selectedVideos" class="selected-list"></div>
+      <button id="openVideosBtn" class="ghost" type="button">＋ 動画を選ぶ</button>
+
+      <label>メモ<textarea id="memo" rows="3" placeholder="会話内容、次回話すことなど"></textarea></label>
+      <div class="actions">
+        <button id="currentLocationBtn" class="secondary" type="button">📍 現在地を入れる</button>
+        <button id="geocodeBtn" class="secondary" type="button">住所からピン作成</button>
+        <button id="openGoogleMapBtn" class="secondary" type="button">Google Mapで開く</button>
+      </div>
+      <label class="inline"><input id="savePersonInfo" type="checkbox" checked /> この内容を人物情報にも反映</label>
+      <div class="actions sticky-actions">
+        <button id="saveRecordBtn" class="primary" type="button">記録を保存</button>
+        <button id="clearFormBtn" class="secondary" type="button">入力をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-people">
+    <div class="card">
+      <h2>人物管理</h2>
+      <p class="muted">人物ごとに再訪問・レッスン・配布物・動画履歴を確認できます。</p>
+      <input id="peopleSearch" placeholder="名前・住所・テーマで検索" />
+      <div id="peopleList" class="list"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-history">
+    <div class="card">
+      <h2>記録履歴</h2>
+      <input id="historySearch" placeholder="日付・名前・住所・メモで検索" />
+      <div id="historyList" class="list"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-library">
+    <div class="card">
+      <h2>ライブラリ</h2>
+      <div class="library-controls">
+        <select id="libraryKind"><option value="all">すべて</option><option value="publication">配布物</option><option value="video">動画</option></select>
+        <select id="libraryFilter"><option value="favorite">よく使う</option><option value="recent">最近使った</option><option value="all">すべて</option></select>
+        <input id="librarySearch" placeholder="タイトル検索" />
+      </div>
+      <div id="libraryGrid" class="media-grid"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-map">
+    <div class="card">
+      <h2>再訪問マップ</h2>
+      <div class="grid three">
+        <label>区域<input id="mapTerritory" placeholder="例 125" /></label>
+        <label>ステータス<select id="mapStatus"><option value="">全て</option><option>関心あり</option><option>次回予定あり</option><option>レッスン中</option><option>保留</option><option>終了</option></select></label>
+        <label>表示<select id="mapLesson"><option value="">全て</option><option value="lesson">レッスン中のみ</option><option value="next">次回予定あり</option></select></label>
+      </div>
+      <div id="map"></div>
+      <div id="mapList" class="list"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-stats">
+    <div class="card"><h2>集計</h2><div id="statsBox"></div></div>
+  </section>
+
+  <section class="panel" id="tab-baseline">
+    <div class="card">
+      <h2>奉仕年度 初期累計</h2>
+      <p class="muted">9月からアプリ開始前までの累計をここに入れます。履歴分は別に加算されます。</p>
+      <div class="grid three">
+        <label>開始日<input id="baselineStart" type="date" /></label>
+        <label>通常奉仕<input id="baselineNormal" placeholder="例 403:05" /></label>
+        <label>付加奉仕<input id="baselineExtra" placeholder="例 69:00" /></label>
+      </div>
+      <label>メモ<input id="baselineNote" placeholder="例 9月〜5月分" /></label>
+      <button id="saveBaselineBtn" class="primary" type="button">初期累計を保存</button>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-sync">
+    <div class="card">
+      <h2>スマホ・PC同期</h2>
+      <div id="syncStatus" class="status">未接続</div>
+      <div class="actions">
+        <button id="loginBtn" class="primary" type="button">Googleでログイン</button>
+        <button id="logoutBtn" class="secondary" type="button" hidden>ログアウト</button>
+        <button id="pushCloudBtn" class="primary" type="button">この端末のデータをクラウドへ保存</button>
+        <button id="pullCloudBtn" class="secondary" type="button">クラウドから読み込む</button>
+        <button id="pullLegacyCloudBtn" class="secondary" type="button">旧クラウドから取り込む</button>
+      </div>
+      <details>
+        <summary>Firebase設定</summary>
+        <textarea id="firebaseConfigText" rows="8"></textarea>
+        <button id="saveFirebaseConfigBtn" class="secondary" type="button">Firebase設定を保存</button>
+      </details>
+      <p class="muted">安全のため自動上書きはしません。PCで整えた後に「クラウドへ保存」、スマホで「クラウドから読み込む」の順がおすすめです。</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="mediaDialog">
+  <div class="dialog-head"><h2 id="mediaDialogTitle">選択</h2><button id="closeMediaDialogBtn" class="ghost" type="button">閉じる</button></div>
+  <div class="library-controls">
+    <select id="pickerFilter"><option value="favorite">よく使う</option><option value="recent">最近使った</option><option value="all">すべて</option></select>
+    <input id="pickerSearch" placeholder="検索" />
+  </div>
+  <div id="pickerGrid" class="media-grid"></div>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js?v=final1"></script>
+</body>
+</html>
